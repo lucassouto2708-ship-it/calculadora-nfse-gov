@@ -1512,7 +1512,8 @@
         el.addEventListener("input", () => { if (el.getAttribute("aria-invalid") === "true") sincronizar(el); });
       });
       // Troca de ano/regime reescreve alíquotas por script: ressincroniza tudo.
-      form.addEventListener("change", () => campos.forEach(sincronizar));
+      // O campo editado fica por conta do blur ("change" dispara antes e calaria o anúncio).
+      form.addEventListener("change", (e) => campos.forEach((el) => { if (el !== e.target) sincronizar(el); }));
       form.addEventListener("submit", (e) => e.preventDefault());
     })();
   </script>
