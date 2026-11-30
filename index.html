@@ -1407,6 +1407,7 @@
       const anunciar = () => {
         clearTimeout(esperaAnuncio);
         esperaAnuncio = setTimeout(() => {
+          if (document.querySelector('input[data-error][aria-invalid="true"]')) return;
           anuncio.textContent = modo === "comparar" && ultimo
             ? "Total IBS mais CBS: " + brl(ultimo.a.total) + " em 2026 e " + brl(ultimo.b.total) + " em 2027."
             : "Valor líquido: " + document.getElementById("resLiquido").textContent;
@@ -1498,7 +1499,16 @@
       };
       campos.forEach((el) => {
         el.setAttribute("aria-invalid", "false");
-        el.addEventListener("blur", () => sincronizar(el));
+        el.addEventListener("blur", () => {
+          const antes = el.getAttribute("aria-invalid");
+          sincronizar(el);
+          if (antes === "true" || el.getAttribute("aria-invalid") !== "true") return;
+          // Anuncia o erro depois que o leitor de tela falar o próximo campo
+          setTimeout(() => {
+            document.getElementById("anuncio").textContent =
+              el.labels[0].textContent + ": " + document.getElementById(el.dataset.error).textContent;
+          }, 500);
+        });
         el.addEventListener("input", () => { if (el.getAttribute("aria-invalid") === "true") sincronizar(el); });
       });
       // Troca de ano/regime reescreve alíquotas por script: ressincroniza tudo.
