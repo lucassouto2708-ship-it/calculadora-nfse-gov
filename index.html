@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="text-scale" content="scale">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#1351b4">
+  <title>Calculadora NFS-e: ISSQN, CBS e IBS</title>
+  <meta name="description" content="Calculadora de ISSQN, CBS e IBS na NFS-e: compare 2026 (com PIS/COFINS) e 2027 em diante.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root {
+      --azul: #1351b4;
+      --azul-escuro: #0b3a82;
+      --azul-claro: #e8f0fc;
+      --fundo: #f2f6fc;
+      --branco: #fff;
+      --texto: #14213a;
+      --suave: #4a5a78;
+      --borda: #cddaf0;
+      --borda-campo: #6d7f9f;
+      --erro: #b3261e;
+      --raio: .5rem;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.5;
+      background: var(--fundo);
+      color: var(--texto);
+    }
+    h1, h2 { text-wrap: balance; line-height: 1.25; }
+    p { text-wrap: pretty; }
+    svg.icone { inline-size: 1.25em; block-size: 1.25em; fill: currentColor; flex: none; }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    :where(a, button, input, select, [tabindex]):focus-visible { outline: 3px solid #ffbf47; outline-offset: 2px; }
+
+    .pular {
+      position: absolute;
+      inset-inline-start: .5rem;
+      inset-block-start: -10rem;
+      z-index: 10;
+      background: var(--branco);
+      color: var(--azul-escuro);
+      padding: .75rem 1rem;
+      font-weight: 600;
+    }
+    .pular:focus { inset-block-start: .5rem; }
+
+    /* ---------- Barra do aplicativo ---------- */
+    .barra-app { background: var(--azul-escuro); color: var(--branco); }
+    .largura { max-inline-size: 72rem; margin-inline: auto; padding-inline: 1rem; }
+    .barra-app .largura { display: flex; align-items: center; gap: .75rem; padding-block: .75rem; }
+    .selo {
+      display: grid;
+      place-items: center;
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+      background: var(--branco);
+      color: var(--azul);
+      border-radius: var(--raio);
+      font-size: 1.25rem;
+      flex: none;
+    }
+    .app-nome { margin: 0; font-weight: 700; line-height: 1.2; }
+    .app-sub { margin: 0; font-size: .8rem; color: #cfe0fb; }
+
+    /* ---------- Marca d'água: assinatura Lucas Souto ---------- */
+    .cred-top {
+      margin-inline-start: auto;
+      padding-inline-start: .875rem;
+      border-inline-start: 1px solid rgb(255 255 255 / .35);
+      font-size: .8125rem;
+      line-height: 1.75rem;
+      color: #cfe0fb;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .cred-top:hover b { text-decoration: underline; }
+    .brilho {
+      font-weight: 600;
+      background: linear-gradient(110deg, var(--azul) 35%, #8fb8ef 50%, var(--azul) 65%);
+      background-size: 250% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: brilho 3.2s linear infinite;
+    }
+    .brilho.branco { background-image: linear-gradient(110deg, #fff 35%, #9cc3f5 50%, #fff 65%); }
+    @keyframes brilho { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+    .faixa { background: var(--azul); color: var(--branco); }
+    .faixa .largura { padding-block: 1.5rem 1.75rem; }
+    .faixa h1 { margin: 0 0 .25rem; font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2rem); }
+    .faixa p { margin: 0; color: #dbe8fd; max-inline-size: 42rem; }
+
+    /* ---------- Layout ---------- */
+    main { display: block; padding-block: 1.25rem 2rem; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+    .coluna { display: flex; flex-direction: column; gap: 1rem; min-inline-size: 0; }
+    @media (min-width: 62em) {
+      .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      body.modo-comparar .layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+    }
+    @media (min-width: 62em) and (min-height: 56em) {
+      body:not(.modo-comparar) .saida { position: sticky; inset-block-start: 1rem; }
+    }
+
+    .cartao {
+      background: var(--branco);
+      border: 1px solid var(--borda);
+      border-radius: var(--raio);
+      padding: 1.25rem;
+    }
+    .cartao h2 {
+      display: flex;
+      align-items: center;
+      gap: .625rem;
+      margin: 0 0 1rem;
+      font-size: 1.0625rem;
+      color: var(--azul-escuro);
+    }
+    .cartao h2 .marcador {
+      display: grid;
+      place-items: center;
+      inline-size: 2rem;
+      block-size: 2rem;
+      border-radius: var(--raio);
+      background: var(--azul-claro);
+      color: var(--azul);
+      flex: none;
+    }
+
+    /* ---------- Seletor de ano (radios) ---------- */
+    .segmentos { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+    .segmentos legend { padding: 0; margin-block-end: .5rem; font-weight: 600; font-size: .9rem; }
+    .segmentos div {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .25rem;
+      padding: .25rem;
+      background: var(--branco);
+      border: 1px solid var(--borda);
+      border-radius: var(--raio);
+    }
+    .segmentos label { position: relative; display: flex; }
+    .segmentos input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+    .segmentos span {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      inline-size: 100%;
+      min-block-size: 3.25rem;
+      padding: .375rem .5rem;
+      border: 2px solid transparent;
+      border-radius: .375rem;
+      text-align: center;
+      font-weight: 600;
+      font-size: .9rem;
+      line-height: 1.25;
+      color: var(--azul-escuro);
+      pointer-events: none;
+    }
+    .segmentos small { font-weight: 400; font-size: .75rem; color: var(--suave); }
+    .segmentos label:hover span { background: var(--azul-claro); }
+    .segmentos input:checked + span { background: var(--azul); border-color: var(--azul); color: var(--branco); }
+    .segmentos input:checked + span small { color: #dbe8fd; }
+    .segmentos input:focus-visible + span { outline: 3px solid #ffbf47; outline-offset: 2px; }
+    @media (forced-colors: active) { .segmentos input:checked + span { border-color: Highlight; border-width: 4px; } }
+
+    /* ---------- Campos ---------- */
+    .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+    .campo { display: flex; flex-direction: column; gap: .375rem; min-inline-size: 0; }
+    label { font-size: .875rem; font-weight: 600; }
+    label small { font-weight: 400; color: var(--suave); }
+    input:not([type="radio"], [type="checkbox"]), select {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      inline-size: 100%;
+      min-block-size: 3rem;
+      padding: .5rem .75rem;
+      color: var(--texto);
+      background: var(--branco);
+      border: 1px solid var(--borda-campo);
+      border-radius: var(--raio);
+      font-variant-numeric: tabular-nums;
+    }
+    input:disabled { background: var(--fundo); color: var(--suave); border-style: dashed; cursor: not-allowed; }
+    input:user-invalid, input[aria-invalid="true"] { border: 2px solid var(--erro); }
+    .erro-campo { display: none; font-size: .8125rem; font-weight: 600; color: var(--erro); }
+    input:user-invalid ~ .erro-campo { display: block; }
+
+    .check { display: flex; align-items: flex-start; gap: .625rem; margin-block-start: 1rem; font-weight: 500; cursor: pointer; min-block-size: 1.75rem; }
+    .check input { inline-size: 1.25rem; block-size: 1.25rem; margin: .0625rem 0 0; accent-color: var(--azul); flex: none; }
+    .dica { margin: .75rem 0 0; font-size: .85rem; color: var(--suave); }
+    .irpj-simples { display: none; }
+    body.sem-irpj .irpj-campo,
+    body.sem-irpj .irpj-row { display: none; }
+    body.sem-irpj .irpj-simples { display: block; }
+    body.sem-adicional .irpj-adic { display: none; }
+    body.irpj-cnae .irpj-campo,
+    body.irpj-cnae .irpj-base { display: none; }
+
+    /* ---------- Botões ---------- */
+    .botao {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      min-block-size: 3rem;
+      padding: .5rem 1.25rem;
+      font: inherit;
+      font-weight: 600;
+      color: var(--branco);
+      background: var(--azul);
+      border: 2px solid var(--azul);
+      border-radius: var(--raio);
+      cursor: pointer;
+    }
+    .botao:hover { background: var(--azul-escuro); border-color: var(--azul-escuro); }
+    .botao:disabled { opacity: .65; cursor: progress; }
+    .btn-link {
+      margin-block-start: .75rem;
+      min-block-size: 2rem;
+      padding: 0;
+      font: inherit;
+      font-size: .85rem;
+      color: var(--azul);
+      background: none;
+      border: 0;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* ---------- Consulta de CNPJ ---------- */
+    .cnpj-box { background: var(--azul-claro); border-radius: var(--raio); padding: 1rem; margin-block-end: 1rem; }
+    .cnpj-linha { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .5rem; }
+    .cnpj-linha input { flex: 1 1 12rem; inline-size: auto !important; min-inline-size: 0; }
+    .cnpj-linha .botao { flex: 0 1 auto; }
+    @media (max-width: 30em) { .cnpj-linha .botao { flex: 1 1 100%; } }
+    .cnpj-status { margin: .75rem 0 0; font-size: .875rem; }
+    .cnpj-status.erro { color: var(--erro); font-weight: 600; }
+    .cnpj-resultado { margin-block-start: .875rem; padding-block-start: .875rem; border-block-start: 1px solid var(--borda-campo); }
+    .cnpj-empresa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem .75rem; }
+    .cnpj-tags { display: flex; flex-wrap: wrap; gap: .375rem; }
+    .tag { font-size: .75rem; font-weight: 700; padding: .125rem .625rem; border-radius: 2rem; background: var(--branco); color: var(--azul-escuro); border: 1px solid var(--azul); }
+    .tag.ok { background: #e3f3e6; color: #14602a; border-color: #14602a; }
+    .tag.alerta { background: #fbe9e7; color: var(--erro); border-color: var(--erro); }
+    .cnpj-cnae { display: flex; flex-direction: column; gap: .375rem; margin-block-start: .875rem; }
+    .cnae-aliq { display: flex; align-items: center; gap: .875rem; margin-block-start: .375rem; }
+    .cnae-aliq-pct { font-size: 1.875rem; font-weight: 700; line-height: 1; color: var(--azul-escuro); font-variant-numeric: tabular-nums; }
+    .cnae-aliq-info { font-size: .8125rem; line-height: 1.35; color: var(--suave); }
+
+    /* ---------- Resultado ---------- */
+    .painel { background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio); overflow: clip; }
+    .painel > h2 {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin: 0;
+      padding: .875rem 1.25rem;
+      font-size: 1.0625rem;
+      background: var(--azul);
+      color: var(--branco);
+    }
+    .lista { margin: 0; }
+    .linha {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .25rem .75rem;
+      padding: .625rem 1.25rem;
+      border-block-end: 1px solid var(--borda);
+      font-size: .9375rem;
+    }
+    .linha dt { color: var(--suave); }
+    .linha dd { margin: 0 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .linha.destaque { background: var(--azul-claro); }
+    .linha.destaque dt { color: var(--azul-escuro); font-weight: 700; }
+    .linha.destaque dd { font-size: 1.125rem; color: var(--azul-escuro); font-weight: 700; }
+    .linha.total { background: var(--azul-escuro); border: 0; padding-block: 1rem; }
+    .linha.total dt { color: var(--branco); font-weight: 700; font-size: 1.0625rem; }
+    .linha.total dd { color: var(--branco); font-size: 1.625rem; font-weight: 700; }
+    .formula { display: block; font-size: .75rem; font-weight: 400; color: #cfe0fb; }
+    .badge {
+      display: inline-block;
+      margin-inline-start: .25rem;
+      padding: 0 .5rem;
+      border-radius: 2rem;
+      background: var(--azul-claro);
+      color: var(--azul-escuro);
+      font-size: .75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nota {
+      margin: 0;
+      padding: .875rem 1rem;
+      background: var(--branco);
+      border: 1px solid var(--borda);
+      border-inline-start: .375rem solid var(--azul);
+      border-radius: var(--raio);
+      font-size: .85rem;
+    }
+    .nota strong { color: var(--azul-escuro); }
+
+    /* ---------- Comparativo ---------- */
+    .so-comparar { display: none; }
+    body.modo-comparar .so-comparar { display: block; }
+    body.modo-comparar .so-ano,
+    body.modo-comparar .resultado-ano,
+    body.modo-comparar #notaRodape,
+    body.modo-comparar .barra-liquido { display: none; }
+    .compara-box { container-type: inline-size; }
+    .cmp-destaque {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem 1.25rem;
+      padding: 1rem 1.25rem;
+      background: var(--azul-escuro);
+      color: var(--branco);
+    }
+    .cmp-rotulo { display: block; font-size: .8rem; color: #cfe0fb; }
+    .cmp-de-para { font-weight: 600; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+    .cmp-delta-grande { font-weight: 700; font-size: 1.625rem; font-variant-numeric: tabular-nums; }
+    .cmp-tabela { inline-size: 100%; border-collapse: collapse; font-size: .875rem; }
+    .cmp-tabela th, .cmp-tabela td { padding: .5rem .625rem; border-block-end: 1px solid var(--borda); text-align: end; vertical-align: baseline; }
+    .cmp-tabela .cmp-item { text-align: start; padding-inline-start: 1.25rem; font-weight: 500; color: var(--suave); }
+    .cmp-tabela td:last-child, .cmp-tabela th:last-child { padding-inline-end: 1.25rem; }
+    .cmp-tabela td { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cmp-tabela small { display: block; font-size: .72rem; font-weight: 400; color: var(--suave); }
+    .cmp-cabeca th { font-size: .8rem; color: var(--azul-escuro); font-weight: 700; }
+    .cmp-linha.cmp-forte { background: var(--azul-claro); }
+    .cmp-tabela .cmp-forte .cmp-item { color: var(--azul-escuro); font-weight: 700; }
+    .cmp-linha.cmp-liquido { background: var(--azul-escuro); color: var(--branco); }
+    .cmp-tabela .cmp-liquido .cmp-item, .cmp-liquido small { color: var(--branco); }
+    .cmp-tabela .cmp-liquido > * { border-color: transparent; background: var(--azul-escuro); }
+    @container (inline-size < 35rem) {
+      .cmp-tabela, .cmp-tabela thead, .cmp-tabela tbody { display: block; }
+      .cmp-tabela thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+      .cmp-tabela tr { display: block; border-block-end: 1px solid var(--borda); padding: .5rem 1rem; }
+      .cmp-tabela th, .cmp-tabela td { border: 0; }
+      .cmp-tabela .cmp-item { display: block; padding: 0 0 .25rem; }
+      .cmp-tabela td { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 .5rem; padding: .0625rem 0; }
+      .cmp-tabela td:last-child { padding-inline-end: 0; }
+      .cmp-tabela td::before { margin-inline-end: auto; font-size: .75rem; font-weight: 400; color: var(--suave); }
+      .cmp-tabela td:nth-of-type(1)::before { content: "2026" / ""; }
+      .cmp-tabela td:nth-of-type(2)::before { content: "2027" / ""; }
+      .cmp-tabela td:nth-of-type(3)::before { content: "Variação" / ""; }
+      .cmp-tabela .cmp-liquido td::before { color: var(--branco); }
+      .cmp-tabela small { min-inline-size: 5.5rem; }
+    }
+    .cmp-notas { display: none; }
+    body.modo-comparar .cmp-notas.so-comparar { display: flex; flex-direction: column; gap: .625rem; }
+
+    .acoes .botao { inline-size: 100%; }
+
+    /* ---------- Barra fixa do valor líquido (celular) ---------- */
+    .barra-liquido {
+      position: sticky;
+      inset-block-end: .5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .25rem .75rem;
+      padding: .75rem 1rem;
+      border: 2px solid var(--branco);
+      border-radius: var(--raio);
+      background: var(--azul-escuro);
+      color: var(--branco);
+      text-decoration: none;
+      font-size: .875rem;
+    }
+    .barra-liquido strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+    @media (min-width: 62em) { .barra-liquido { display: none; } }
+    @media (max-width: 61.99em) { html { scroll-padding-block-end: 6rem; } }
+
+    /* ---------- Rodapé ---------- */
+    footer { background: var(--branco); border-block-start: 1px solid var(--borda); text-align: center; font-size: .8125rem; color: var(--suave); }
+    footer .largura { padding-block: 1.25rem 1.75rem; }
+    footer p { margin: 0; }
+    .credito { margin-block-start: .625rem !important; font-size: .9375rem; color: var(--azul); }
+    .credito a { color: var(--azul); text-decoration: none; border-block-end: 1px solid rgb(19 81 180 / .4); }
+    .credito a:hover { border-block-end-color: var(--azul); }
+
+    .deslizar-dir { animation: deslizarDir .3s ease-out; }
+    .deslizar-esq { animation: deslizarEsq .3s ease-out; }
+    @keyframes deslizarDir { from { opacity: 0; transform: translateX(1.5rem); } to { opacity: 1; transform: none; } }
+    @keyframes deslizarEsq { from { opacity: 0; transform: translateX(-1.5rem); } to { opacity: 1; transform: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .deslizar-dir, .deslizar-esq { animation: none; }
+      .brilho, .brilho.branco { animation: none; background: none; color: var(--azul); }
+      .brilho.branco { color: var(--branco); }
+    }
+
+    /* ---------- Impressão / PDF (A4, uma folha) ---------- */
+    .so-print { display: none; }
+    @media print {
+      @page { size: A4; margin: 10mm 12mm; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: var(--branco); font-size: 9pt; zoom: .92; }
+      .largura { max-inline-size: none; padding-inline: .75rem; }
+      .barra-app .largura { padding-block: .5rem; }
+      .faixa .largura { padding-block: .5rem; }
+      .faixa h1 { font-size: 1.15rem; margin: 0; }
+      .faixa p, .entrada, .acoes, footer, .pular { display: none !important; }
+      main { padding-block: .625rem 0; }
+      main.largura { padding-inline: 0; }
+      .layout { display: block; }
+      .saida { position: static !important; gap: .5rem; }
+      .so-print { display: block; }
+      .brilho, .brilho.branco { animation: none; background: none; color: var(--azul); }
+      .brilho.branco { color: var(--branco); }
+      .resumo h2 { margin: 0 0 .25rem; font-size: 1rem; color: var(--azul-escuro); border-block-end: 2px solid var(--azul); }
+      .resumo table { inline-size: 100%; border-collapse: collapse; font-size: .8rem; }
+      .resumo th { text-align: start; font-weight: 400; }
+      .resumo td { padding: .125rem 0; border-block-end: 1px solid var(--borda); }
+      .resumo td:last-child { text-align: end; font-weight: 600; padding-inline-start: .75rem; }
+      .print-data { margin: 0 0 .375rem; color: var(--suave); font-size: .75rem; }
+      .painel { break-inside: avoid; }
+      .painel > h2 { padding: .375rem .875rem; font-size: .95rem; }
+      .linha { padding: .2rem .875rem; font-size: .85rem; }
+      .linha.destaque dd { font-size: .95rem; }
+      .linha.total { padding-block: .5rem; }
+      .linha.total dd { font-size: 1.25rem; }
+      .linha.total dt { font-size: .95rem; }
+      .formula { font-size: .68rem; }
+      .nota { padding: .375rem .75rem; font-size: .72rem; break-inside: avoid; }
+      .cmp-destaque { padding: .375rem .875rem; }
+      .cmp-delta-grande { font-size: 1.2rem; }
+      .cmp-de-para { font-size: .95rem; }
+      .cmp-tabela { font-size: .78rem; }
+      .cmp-tabela th, .cmp-tabela td { padding-block: .15rem; }
+      .cmp-tabela .cmp-item { white-space: nowrap; padding-inline-start: .875rem; }
+      body.modo-comparar .cmp-notas.so-comparar { gap: .3rem; }
+      .deslizar-dir, .deslizar-esq { animation: none !important; }
+      .print-rodape {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-block-start: .375rem;
+        border-block-start: 1px solid var(--borda);
+        font-size: .7rem;
+        color: var(--suave);
+      }
+      .print-rodape p { margin: 0; }
+      .print-rodape strong { color: var(--azul); white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-predio" viewBox="0 0 24 24"><path d="M12 2 2 7v2h20V7zM4 11h3v7H4zm6.500 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z"/></symbol>
+    <symbol id="i-nota" viewBox="0 0 24 24"><path d="M5 2h10l5 5v15H5zm3 9v2h9v-2zm0 4v2h9v-2zm0-8v2h4V7z"/></symbol>
+    <symbol id="i-menos" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM6.500 10.500h11v3h-11z"/></symbol>
+    <symbol id="i-percentual" viewBox="0 0 24 24"><path d="M17.600 3.300 20.700 6.400 6.400 20.700l-3.100-3.100zM7 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm10 10a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/></symbol>
+    <symbol id="i-empresa" viewBox="0 0 24 24"><path d="M3 22V3h11v5h7v14h-8v-4H9v4zM6 6v3h2V6zm4 0v3h2V6zm-4 5v3h2v-3zm4 0v3h2v-3zm6 0v3h2v-3zm0 5v3h2v-3z"/></symbol>
+    <symbol id="i-calculo" viewBox="0 0 24 24"><path d="M4 2h16v20H4zm3 3v4h10V5zm0 7v2.500h2.500V12zm3.750 0v2.500h2.500V12zm3.750 0v2.500H17V12zM7 16.500V19h2.500v-2.500zm3.750 0V19h2.500v-2.500zm3.750 0V19H17v-2.500z"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><path d="M10 2a8 8 0 0 1 6.300 12.900l5.400 5.400-1.400 1.400-5.400-5.400A8 8 0 1 1 10 2zm0 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11z"/></symbol>
+    <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M10.500 3h3v8.500H18l-6 6-6-6h4.500zM4 19h16v2.500H4z"/></symbol>
+  </svg>
+
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header>
+    <div class="barra-app">
+      <div class="largura">
+        <span class="selo"><svg class="icone" aria-hidden="true"><use href="#i-predio"/></svg></span>
+        <div>
+          <p class="app-nome">Calculadora NFS-e</p>
+          <p class="app-sub">ISSQN · CBS · IBS</p>
+        </div>
+        <a class="cred-top" href="https://lucas-souto-sites.vercel.app/" target="_blank" rel="noopener" title="Desenvolvido por Lucas Souto">por <b class="brilho branco">Lucas Souto</b></a>
+      </div>
+    </div>
+    <div class="faixa">
+      <div class="largura">
+        <h1>Simulação de tributos na nota de serviço</h1>
+        <p>Compare o cálculo de 2026 (com PIS/COFINS) e a partir de 2027 (extinção de PIS/COFINS).</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="largura" id="conteudo" tabindex="-1">
+    <form class="layout" id="calc" autocomplete="off">
+      <div class="coluna entrada">
+        <fieldset class="segmentos">
+          <legend>Ano de competência</legend>
+          <div>
+            <label><input type="radio" name="competencia" value="2027" checked><span>2027 em diante <small>Sem PIS/COFINS</small></span></label>
+            <label><input type="radio" name="competencia" value="2026"><span>2026 <small>Ano-teste</small></span></label>
+            <label><input type="radio" name="competencia" value="comparar"><span>Comparar <small>2026 × 2027</small></span></label>
+          </div>
+        </fieldset>
+        <select id="ano" hidden>
+          <option value="2027" selected>2027 em diante (Sem PIS/COFINS)</option>
+          <option value="2026">2026 (Ano-Teste com PIS/COFINS)</option>
+        </select>
+
+        <section class="cartao">
+          <h2><span class="marcador"><svg class="icone" aria-hidden="true"><use href="#i-nota"/></svg></span>Dados do serviço</h2>
+          <div class="campos">
+            <div class="campo">
+              <label for="valorServico">Valor do serviço (R$)</label>
+              <input type="number" id="valorServico" name="valorServico" value="1000.00" step="0.01" min="0" inputmode="decimal" data-error="erroValor">
+              <span class="erro-campo" id="erroValor">Informe um valor a partir de 0, com até 2 casas decimais.</span>
+            </div>
+            <div class="campo">
+              <label for="regime">Regime / redução CBS-IBS</label>
+              <select id="regime" name="regime">
+                <option value="padrao" selected>Alíquota Padrão (100%)</option>
+                <option value="red30">Profissões Regulamentadas (-30%)</option>
+                <option value="red60">Saúde, Educação, etc. (-60%)</option>
+                <option value="real2026">Lucro Real (para simulação 2026)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="cartao">
+          <h2><span class="marcador"><svg class="icone" aria-hidden="true"><use href="#i-menos"/></svg></span>Tributos atuais (deduções da base)</h2>
+          <div class="campos">
+            <div class="campo">
+              <label for="aliqIss">Alíquota ISSQN (%)</label>
+              <input type="number" id="aliqIss" name="aliqIss" value="5.00" step="0.01" min="0" max="5" inputmode="decimal" data-error="erroIss">
+              <span class="erro-campo" id="erroIss">O ISSQN vai de 0 a 5%, com até 2 casas decimais.</span>
+            </div>
+            <div class="campo so-ano">
+              <label for="aliqPis">Alíquota PIS próprio (%)</label>
+              <input type="number" id="aliqPis" name="aliqPis" value="0.00" step="0.01" min="0" inputmode="decimal" disabled data-error="erroPis">
+              <span class="erro-campo" id="erroPis">Informe um percentual a partir de 0, com até 2 casas decimais.</span>
+            </div>
+            <div class="campo so-ano">
+              <label for="aliqCofins">Alíquota COFINS própria (%)</label>
+              <input type="number" id="aliqCofins" name="aliqCofins" value="0.00" step="0.01" min="0" inputmode="decimal" disabled data-error="erroCofins">
+              <span class="erro-campo" id="erroCofins">Informe um percentual a partir de 0, com até 2 casas decimais.</span>
+            </div>
+          </div>
+          <p class="dica so-comparar">No comparativo, PIS/COFINS, CBS e IBS usam as alíquotas de referência de cada ano, conforme o regime escolhido. As alíquotas aplicadas aparecem na tabela do resultado.</p>
+        </section>
+
+        <section class="cartao so-ano">
+          <h2><span class="marcador"><svg class="icone" aria-hidden="true"><use href="#i-percentual"/></svg></span>Alíquotas da Reforma Tributária</h2>
+          <div class="campos">
+            <div class="campo">
+              <label for="aliqCbs">Alíquota CBS (%)</label>
+              <input type="number" id="aliqCbs" name="aliqCbs" value="11.20" step="0.01" min="0" inputmode="decimal" data-error="erroCbs">
+              <span class="erro-campo" id="erroCbs">Informe um percentual a partir de 0, com até 2 casas decimais.</span>
+            </div>
+            <div class="campo">
+              <label for="aliqIbsUf">Alíquota IBS estadual (%)</label>
+              <input type="number" id="aliqIbsUf" name="aliqIbsUf" value="0.05" step="0.01" min="0" inputmode="decimal" data-error="erroIbsUf">
+              <span class="erro-campo" id="erroIbsUf">Informe um percentual a partir de 0, com até 2 casas decimais.</span>
+            </div>
+            <div class="campo">
+              <label for="aliqIbsMun">Alíquota IBS municipal (%)</label>
+              <input type="number" id="aliqIbsMun" name="aliqIbsMun" value="0.05" step="0.01" min="0" inputmode="decimal" data-error="erroIbsMun">
+              <span class="erro-campo" id="erroIbsMun">Informe um percentual a partir de 0, com até 2 casas decimais.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="cartao">
+          <h2><span class="marcador"><svg class="icone" aria-hidden="true"><use href="#i-empresa"/></svg></span>IRPJ (empresas fora do Simples)</h2>
+          <div class="cnpj-box">
+            <label for="cnpj">CNPJ do prestador <small>(puxa a alíquota de IR pelo CNAE)</small></label>
+            <div class="cnpj-linha">
+              <input type="text" id="cnpj" name="cnpj" inputmode="numeric" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="00.000.000/0000-00" maxlength="18" aria-describedby="cnpjStatus">
+              <button type="button" class="botao" id="btnCnpj"><svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg>Consultar</button>
+            </div>
+            <p class="cnpj-status" id="cnpjStatus" role="status" hidden></p>
+
+            <div class="cnpj-resultado" id="cnpjResultado" hidden>
+              <div class="cnpj-empresa">
+                <strong id="cnpjNome"></strong>
+                <span class="cnpj-tags">
+                  <span class="tag" id="cnpjSituacao"></span>
+                  <span class="tag" id="cnpjRegimeTag"></span>
+                </span>
+              </div>
+              <div class="cnpj-cnae" id="cnpjCnaeBox">
+                <label for="cnaeSelect">CNAE da nota <small>(dentre os CNAEs deste CNPJ; vem marcado o principal)</small></label>
+                <select id="cnaeSelect" name="cnae"></select>
+                <div class="cnae-aliq" id="cnaeAliqBox">
+                  <span class="cnae-aliq-pct" id="cnaeAliq">—</span>
+                  <span class="cnae-aliq-info">Alíquota de IR pelo CNAE<br><span id="cnaeNatureza"></span></span>
+                </div>
+              </div>
+              <p class="dica" id="cnpjAviso" hidden></p>
+              <button type="button" class="btn-link" id="btnLimparCnpj">Limpar consulta e informar manualmente</button>
+            </div>
+          </div>
+
+          <div class="campos">
+            <div class="campo">
+              <label for="irpjRegime">Tributação da empresa</label>
+              <select id="irpjRegime" name="irpjRegime">
+                <option value="cnae" hidden disabled>Pela tabela do CNAE (consulta CNPJ)</option>
+                <option value="presumido" selected>Lucro Presumido</option>
+                <option value="real">Lucro Real (estimativa mensal)</option>
+                <option value="simples">Simples Nacional (IRPJ no DAS)</option>
+              </select>
+            </div>
+            <div class="campo irpj-campo">
+              <label for="irpjPresuncao">Presunção / estimativa do lucro (%)</label>
+              <input type="number" id="irpjPresuncao" name="irpjPresuncao" value="32.00" step="0.01" min="0" max="100" inputmode="decimal" data-error="erroPres">
+              <span class="erro-campo" id="erroPres">Informe um percentual de 0 a 100, com até 2 casas decimais.</span>
+            </div>
+            <div class="campo irpj-campo">
+              <label for="irpjAliq">Alíquota IRPJ (%)</label>
+              <input type="number" id="irpjAliq" name="irpjAliq" value="15.00" step="0.01" min="0" inputmode="decimal" data-error="erroIrpj">
+              <span class="erro-campo" id="erroIrpj">Informe um percentual a partir de 0, com até 2 casas decimais.</span>
+            </div>
+          </div>
+          <label class="check irpj-campo" for="irpjAdicional">
+            <input type="checkbox" id="irpjAdicional" name="irpjAdicional">
+            Aplicar adicional de 10% (parcela do lucro acima de R$ 20 mil no mês)
+          </label>
+          <p class="dica irpj-campo">Base do IRPJ = Valor do Serviço × percentual de presunção (32% para serviços em geral; ajuste conforme a atividade). IRPJ = Base × 15%.</p>
+          <p class="dica irpj-simples">Optante do Simples Nacional: o IRPJ é recolhido dentro do DAS e não entra neste cálculo.</p>
+        </section>
+
+        <a class="barra-liquido" href="#resultado"><span>Valor líquido · ver resultado</span><strong id="barraLiquido">R$ 0,00</strong></a>
+      </div>
+
+      <div class="coluna saida" id="resultado">
+        <div class="resumo so-print">
+          <p class="print-data" id="printData"></p>
+          <h2>Parâmetros informados</h2>
+          <table>
+            <tbody id="printParametros"></tbody>
+          </table>
+        </div>
+
+        <section class="painel resultado-ano">
+          <h2><svg class="icone" aria-hidden="true"><use href="#i-calculo"/></svg>Resultado</h2>
+          <dl class="lista">
+            <div class="linha"><dt>ISSQN destacado</dt><dd id="resIss">R$ 0,00</dd></div>
+            <div class="linha"><dt>PIS + COFINS deduzidos</dt><dd id="resPisCofins">R$ 0,00</dd></div>
+            <div class="linha destaque"><dt>Base de cálculo IBS e CBS</dt><dd id="resBase">R$ 0,00</dd></div>
+            <div class="linha"><dt>Valor CBS <span class="badge" id="badgeCbs">11,20%</span></dt><dd id="resCbs">R$ 0,00</dd></div>
+            <div class="linha"><dt>Valor IBS estadual <span class="badge" id="badgeIbsUf">0,05%</span></dt><dd id="resIbsUf">R$ 0,00</dd></div>
+            <div class="linha"><dt>Valor IBS municipal <span class="badge" id="badgeIbsMun">0,05%</span></dt><dd id="resIbsMun">R$ 0,00</dd></div>
+            <div class="linha destaque"><dt>Total IBS + CBS destacado</dt><dd id="resTotalReforma">R$ 0,00</dd></div>
+            <div class="linha irpj-row irpj-base"><dt>Base do IRPJ <span class="badge" id="badgeIrpjPres">32,00%</span></dt><dd id="resIrpjBase">R$ 0,00</dd></div>
+            <div class="linha irpj-row"><dt><span id="lblIrpj">IRPJ</span> <span class="badge" id="badgeIrpjAliq">15,00%</span></dt><dd id="resIrpj">R$ 0,00</dd></div>
+            <div class="linha irpj-row irpj-adic"><dt>Adicional IRPJ <span class="badge">10,00%</span></dt><dd id="resIrpjAdic">R$ 0,00</dd></div>
+            <div class="linha total"><dt>Valor líquido <small class="formula" id="liqFormula">Base IBS/CBS − IBS/CBS − IRPJ</small></dt><dd id="resLiquido">R$ 0,00</dd></div>
+          </dl>
+        </section>
+
+        <p class="nota" id="notaRodape"></p>
+
+        <section class="painel compara-box so-comparar" id="comparaBox">
+          <h2><svg class="icone" aria-hidden="true"><use href="#i-calculo"/></svg>Comparativo 2026 × 2027</h2>
+          <div class="cmp-destaque">
+            <div>
+              <span class="cmp-rotulo">Total IBS + CBS</span>
+              <span class="cmp-de-para"><span id="cmpTotDe">R$ 0,00</span> → <span id="cmpTotPara">R$ 0,00</span></span>
+            </div>
+            <div class="cmp-delta-grande" id="cmpTotDelta">+R$ 0,00</div>
+          </div>
+          <table class="cmp-tabela" role="table">
+            <caption class="visually-hidden">Comparativo 2026 e 2027</caption>
+            <thead role="rowgroup">
+              <tr class="cmp-linha cmp-cabeca" role="row">
+                <th scope="col" role="columnheader" class="cmp-item">Item</th>
+                <th scope="col" role="columnheader">2026 <small>Ano-teste</small></th>
+                <th scope="col" role="columnheader">2027 <small>em diante</small></th>
+                <th scope="col" role="columnheader">Variação</th>
+              </tr>
+            </thead>
+            <tbody id="cmpCorpo" role="rowgroup"></tbody>
+          </table>
+        </section>
+
+        <div class="cmp-notas so-comparar" id="cmpNotas"></div>
+
+        <div class="acoes">
+          <button type="button" class="botao" id="btnPdf"><svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg>Gerar PDF do cálculo</button>
+        </div>
+
+        <div class="print-rodape so-print">
+          <p>Simulação de caráter informativo, sujeita à regulamentação vigente na data de competência.</p>
+          <p>Desenvolvido por <strong>Lucas Souto</strong></p>
+        </div>
+      </div>
+    </form>
+    <p class="visually-hidden" id="anuncio" aria-live="polite"></p>
+  </main>
+
+  <footer>
+    <div class="largura">
+      <p>Simulação de caráter informativo, sujeita à regulamentação vigente na data de competência. Ferramenta independente, sem vínculo com órgãos oficiais.</p>
+      <p class="credito">Desenvolvido por <a href="https://lucas-souto-sites.vercel.app/" target="_blank" rel="noopener"><span class="brilho">Lucas Souto</span></a></p>
+    </div>
+  </footer>
+
+  <script>
+    const elAno = document.getElementById("ano");
+    const elValor = document.getElementById("valorServico");
+    const elRegime = document.getElementById("regime");
+    const elIss = document.getElementById("aliqIss");
+    const elPis = document.getElementById("aliqPis");
+    const elCofins = document.getElementById("aliqCofins");
+    const elCbs = document.getElementById("aliqCbs");
+    const elIbsUf = document.getElementById("aliqIbsUf");
+    const elIbsMun = document.getElementById("aliqIbsMun");
+    const elNota = document.getElementById("notaRodape");
+
+    const formatBRL = (v) =>
+      v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    const formatPct = (v) =>
+      v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+
+    function aplicarCenario() {
+      const ano = elAno.value;
+      const regime = elRegime.value;
+
+      let fatorReducao = 1;
+      if (regime === "red30") fatorReducao = 0.7;
+      if (regime === "red60") fatorReducao = 0.4;
+
+      if (ano === "2027") {
+        elPis.value = "0.00";
+        elCofins.value = "0.00";
+        elPis.disabled = true;
+        elCofins.disabled = true;
+
+        elCbs.value = (11.20 * fatorReducao).toFixed(2);
+        elIbsUf.value = (0.05 * fatorReducao).toFixed(2);
+        elIbsMun.value = (0.05 * fatorReducao).toFixed(2);
+
+        elNota.innerHTML =
+          "<strong>Regra 2027+:</strong> PIS e COFINS são extintos. A base de cálculo de CBS e IBS deduz apenas o ISSQN (vBC = Valor do Serviço − ISSQN). A alíquota de 11,20% para CBS reflete a estimativa técnica de referência (11,30% − 0,10% de IBS), sujeita à resolução final do Senado.";
+      } else {
+        elPis.disabled = false;
+        elCofins.disabled = false;
+
+        if (regime === "real2026") {
+          elPis.value = "1.65";
+          elCofins.value = "7.60";
+        } else {
+          elPis.value = "0.65";
+          elCofins.value = "3.00";
+        }
+
+        elCbs.value = (0.90 * fatorReducao).toFixed(2);
+        elIbsUf.value = (0.10 * fatorReducao).toFixed(2);
+        elIbsMun.value = "0.00";
+
+        elNota.innerHTML =
+          "<strong>Regra 2026:</strong> Ano de transição/teste. Deduzem-se ISSQN, PIS e COFINS da base de cálculo, com alíquotas-teste de 0,90% para CBS e 0,10% para IBS.";
+      }
+
+      calcular();
+    }
+
+    function calcular() {
+      const valor = Math.max(0, parseFloat(elValor.value) || 0);
+      const pIss = Math.max(0, parseFloat(elIss.value) || 0) / 100;
+      const pPis = Math.max(0, parseFloat(elPis.value) || 0) / 100;
+      const pCofins = Math.max(0, parseFloat(elCofins.value) || 0) / 100;
+
+      const pCbs = Math.max(0, parseFloat(elCbs.value) || 0) / 100;
+      const pIbsUf = Math.max(0, parseFloat(elIbsUf.value) || 0) / 100;
+      const pIbsMun = Math.max(0, parseFloat(elIbsMun.value) || 0) / 100;
+
+      const vIss = valor * pIss;
+      const vPis = valor * pPis;
+      const vCofins = valor * pCofins;
+
+      const baseIbsCbs = Math.max(0, valor - vIss - vPis - vCofins);
+
+      const vCbs = baseIbsCbs * pCbs;
+      const vIbsUf = baseIbsCbs * pIbsUf;
+      const vIbsMun = baseIbsCbs * pIbsMun;
+      const totalReforma = vCbs + vIbsUf + vIbsMun;
+
+      document.getElementById("resIss").textContent = formatBRL(vIss);
+      document.getElementById("resPisCofins").textContent = formatBRL(vPis + vCofins);
+      document.getElementById("resBase").textContent = formatBRL(baseIbsCbs);
+
+      document.getElementById("badgeCbs").textContent = formatPct(pCbs * 100);
+      document.getElementById("badgeIbsUf").textContent = formatPct(pIbsUf * 100);
+      document.getElementById("badgeIbsMun").textContent = formatPct(pIbsMun * 100);
+
+      document.getElementById("resCbs").textContent = formatBRL(vCbs);
+      document.getElementById("resIbsUf").textContent = formatBRL(vIbsUf);
+      document.getElementById("resIbsMun").textContent = formatBRL(vIbsMun);
+      document.getElementById("resTotalReforma").textContent = formatBRL(totalReforma);
+    }
+
+    elAno.addEventListener("change", aplicarCenario);
+    elRegime.addEventListener("change", aplicarCenario);
+    [elValor, elIss, elPis, elCofins, elCbs, elIbsUf, elIbsMun].forEach((input) =>
+      input.addEventListener("input", calcular)
+    );
+
+    aplicarCenario();
+  </script>
+
+  <script>
+    // Geração do PDF (relatório de impressão). Não altera o cálculo.
+    (function () {
+      const fmtNum = (v) =>
+        (parseFloat(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const txtSelect = (id) => {
+        const s = document.getElementById(id);
+        return s.options[s.selectedIndex].text;
+      };
+      const val = (id) => document.getElementById(id).value;
+
+      const tituloOriginal = document.title;
+
+      // Texto do parâmetro de IRPJ, usado também no PDF do comparativo
+      window.descreverIrpj = function () {
+        if (val("irpjRegime") === "simples") {
+          return (window.descreverEmpresa ? window.descreverEmpresa() + " · " : "") + "Simples Nacional (IRPJ no DAS, não calculado)";
+        }
+        if (val("irpjRegime") === "cnae" && window.descreverCnae) return window.descreverCnae();
+        return txtSelect("irpjRegime") + " · presunção " + fmtNum(val("irpjPresuncao")) + "% · IRPJ " +
+          fmtNum(val("irpjAliq")) + "%" + (document.getElementById("irpjAdicional").checked ? " + adicional 10%" : "");
+      };
+
+      function montarRelatorio() {
+        const agora = new Date();
+        document.getElementById("printData").textContent =
+          "Emitido em " + agora.toLocaleDateString("pt-BR") + " às " +
+          agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+        const linhas = [
+          ["Ano de competência", txtSelect("ano")],
+          ["Regime / redução CBS-IBS", txtSelect("regime")],
+          ["Valor do serviço", "R$ " + fmtNum(val("valorServico"))],
+          ["Alíquota ISSQN", fmtNum(val("aliqIss")) + "%"],
+          ["Alíquota PIS próprio", fmtNum(val("aliqPis")) + "%"],
+          ["Alíquota COFINS própria", fmtNum(val("aliqCofins")) + "%"],
+          ["Alíquota CBS", fmtNum(val("aliqCbs")) + "%"],
+          ["Alíquota IBS estadual", fmtNum(val("aliqIbsUf")) + "%"],
+          ["Alíquota IBS municipal", fmtNum(val("aliqIbsMun")) + "%"],
+          ["Tributação IRPJ", window.descreverIrpj()],
+        ];
+        const tbody = document.getElementById("printParametros");
+        tbody.replaceChildren(...linhas.map(([k, v]) => {
+          const tr = document.createElement("tr");
+          const a = document.createElement("td");
+          const b = document.createElement("td");
+          a.textContent = k;
+          b.textContent = v;
+          tr.append(a, b);
+          return tr;
+        }));
+
+        const d = agora.toISOString().slice(0, 10);
+        document.title = "Calculo-NFSe-" + val("ano") + "-" + d;
+      }
+
+      window.addEventListener("beforeprint", montarRelatorio);
+      window.addEventListener("afterprint", () => { document.title = tituloOriginal; });
+      document.getElementById("btnPdf").addEventListener("click", () => {
+        montarRelatorio();
+        window.print();
+      });
+    })();
+  </script>
+
+  <script src="cnae-data.js"></script>
+  <script>
+    // Componentes adaptados do Cult UI (Direction-Aware Tabs e Animated Number).
+    // Apenas apresentação: o cálculo continua no script original, intocado.
+    (function () {
+      const reduzMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* ---------- Direction-Aware Tabs: ano de competência ---------- */
+      const selAno = document.getElementById("ano");
+      const botoes = Array.from(document.querySelectorAll('input[name="competencia"]'));
+      const nota = document.getElementById("notaRodape");
+
+      const cmpBox = document.getElementById("comparaBox");
+      let modo = selAno.value; // "2027" | "2026" | "comparar"
+
+      function marcar(valor) {
+        botoes.forEach((b) => { b.checked = b.value === valor; });
+      }
+
+      /* ---------- Comparativo 2026 × 2027 ---------- */
+      // Usa a lógica original (aplicarCenario/calcular) para cada ano e lê o resultado dela.
+      const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const pct = (v, casas = 2) =>
+        v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas }) + "%";
+      const lerBRL = (t) => {
+        const n = parseFloat(t.replace(/[^\d,-]/g, "").replace(",", "."));
+        return isNaN(n) ? 0 : n;
+      };
+      // Lê o valor que a lógica original escreveu. Se o texto na tela é um quadro da
+      // animação (Animated Number), usa o valor final, não o número intermediário.
+      const txt = (id) => {
+        const el = document.getElementById(id);
+        if (el._final !== undefined && el._noAnimado && el.firstChild === el._noAnimado) return el._final;
+        return el.textContent;
+      };
+      const num = (id) => parseFloat(document.getElementById(id).value) || 0;
+      let ultimo = null;
+
+      /* ---------- IRPJ (fora do Simples) e valor líquido ---------- */
+      const r2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
+      const elIrpjRegime = document.getElementById("irpjRegime");
+      const elIrpjAdic = document.getElementById("irpjAdicional");
+
+      function calcIrpj() {
+        const ativo = elIrpjRegime.value !== "simples";
+        if (!ativo) return { ativo, base: 0, irpj: 0, adic: 0, total: 0, pres: 0, aliq: 0 };
+        const valor = Math.max(0, num("valorServico"));
+        if (elIrpjRegime.value === "cnae") {
+          // Alíquota de IR da tabela por CNAE (mesma do IRnotas): IR = valor do serviço × alíquota
+          const row = CNAE_INDEX[document.getElementById("cnaeSelect").value] || null;
+          const aliqCnae = row ? Number(row.aliquota_ir) : 0;
+          const ir = r2(valor * aliqCnae / 100);
+          return { ativo, cnae: row, base: valor, irpj: ir, adic: 0, total: ir, pres: 100, aliq: aliqCnae };
+        }
+        const pres = Math.max(0, num("irpjPresuncao"));
+        const aliq = Math.max(0, num("irpjAliq"));
+        const base = r2(valor * pres / 100);
+        const irpj = r2(base * aliq / 100);
+        const adic = elIrpjAdic.checked ? r2(base * 0.10) : 0;
+        return { ativo, base, irpj, adic, total: r2(irpj + adic), pres, aliq };
+      }
+
+      // Valor líquido = Base de cálculo IBS/CBS − Total IBS/CBS − IRPJ (valores lidos do cálculo original)
+      function calcLiquido(base, totalReforma, irpj) {
+        return r2(base - totalReforma - irpj.total);
+      }
+
+      function capturar(ano) {
+        selAno.value = ano;
+        aplicarCenario(); // função original, sem alteração
+        const base = lerBRL(txt("resBase"));
+        const total = lerBRL(txt("resTotalReforma"));
+        const ir = calcIrpj();
+        return {
+          irpj: ir.total,
+          irpjInfo: ir,
+          liquido: calcLiquido(base, total, ir),
+          iss: lerBRL(txt("resIss")),
+          pisCofins: lerBRL(txt("resPisCofins")),
+          base: base,
+          cbs: lerBRL(txt("resCbs")),
+          ibsUf: lerBRL(txt("resIbsUf")),
+          ibsMun: lerBRL(txt("resIbsMun")),
+          total: total,
+          aliq: {
+            iss: num("aliqIss"), pis: num("aliqPis"), cofins: num("aliqCofins"),
+            cbs: num("aliqCbs"), ibsUf: num("aliqIbsUf"), ibsMun: num("aliqIbsMun"),
+          },
+          nota: nota.innerHTML,
+        };
+      }
+
+      // Animated Number também nos valores do comparativo
+      const animados = new Set();
+      function setValor(el, valor, formato) {
+        cancelAnimationFrame(el._raf);
+        const de = typeof el._v === "number" ? el._v : 0;
+        el._v = valor;
+        el._final = formato(valor);
+        animados.add(el);
+        if (reduzMovimento || Math.abs(valor - de) < 0.005) { el.textContent = el._final; return; }
+        const inicio = performance.now();
+        const passo = (agora) => {
+          const t = Math.min(1, (agora - inicio) / 650);
+          const atual = de + (valor - de) * (1 - Math.pow(1 - t, 4));
+          el.textContent = t < 1 ? formato(atual) : el._final;
+          if (t < 1) el._raf = requestAnimationFrame(passo);
+        };
+        el._raf = requestAnimationFrame(passo);
+      }
+
+      const delta = (v) => {
+        const r = Math.round(v * 100) / 100;
+        return (r > 0 ? "+" : r < 0 ? "−" : "") + brl(Math.abs(r));
+      };
+      const deltaPct = (a, b) => {
+        if (Math.abs(b - a) < 0.005) return "sem variação";
+        if (Math.abs(a) < 0.005) return Math.abs(b) < 0.005 ? "sem variação" : "novo";
+        const p = ((b - a) / a) * 100;
+        return (p > 0 ? "+" : p < 0 ? "−" : "") + pct(Math.abs(p), 1);
+      };
+
+      const linhas = [
+        { rotulo: "ISSQN destacado", chave: "iss", aliq: (x) => pct(x.aliq.iss) },
+        { rotulo: "PIS + COFINS deduzidos", chave: "pisCofins", aliq: (x) => pct(x.aliq.pis + x.aliq.cofins) },
+        { rotulo: "Base de cálculo IBS/CBS", chave: "base" },
+        { rotulo: "CBS", chave: "cbs", aliq: (x) => pct(x.aliq.cbs) },
+        { rotulo: "IBS Estadual", chave: "ibsUf", aliq: (x) => pct(x.aliq.ibsUf) },
+        { rotulo: "IBS Municipal", chave: "ibsMun", aliq: (x) => pct(x.aliq.ibsMun) },
+        { rotulo: "Total IBS + CBS", chave: "total", forte: true },
+        {
+          rotulo: "IRPJ", chave: "irpj", classe: "irpj-row",
+          aliq: (x) => x.irpjInfo.cnae
+            ? pct(x.irpjInfo.aliq) + " (CNAE)"
+            : pct(x.irpjInfo.aliq) + " s/ " + pct(x.irpjInfo.pres) + (x.irpjInfo.adic ? " + 10%" : ""),
+        },
+        { rotulo: "Valor líquido", chave: "liquido", forte: true, classe: "cmp-liquido" },
+      ];
+
+      const corpo = document.getElementById("cmpCorpo");
+      const celulas = linhas.map((l) => {
+        const row = document.createElement("tr");
+        row.className = "cmp-linha" + (l.forte ? " cmp-forte" : "") + (l.classe ? " " + l.classe : "");
+        row.setAttribute("role", "row");
+        const item = document.createElement("th");
+        item.scope = "row";
+        item.className = "cmp-item";
+        item.setAttribute("role", "rowheader");
+        item.textContent = l.rotulo;
+        const mk = (extra) => {
+          const s = document.createElement("td");
+          s.setAttribute("role", "cell");
+          if (extra) s.className = extra;
+          const v = document.createElement("span");
+          const sm = document.createElement("small");
+          s.append(v, sm);
+          row.append(s);
+          return { v, sm };
+        };
+        row.append(item);
+        const c = { a: mk(), b: mk(), d: mk("cmp-delta") };
+        corpo.append(row);
+        return c;
+      });
+
+      function comparar() {
+        const a = capturar("2026");
+        const b = capturar("2027");
+        ultimo = { a, b };
+
+        linhas.forEach((l, i) => {
+          const c = celulas[i];
+          setValor(c.a.v, a[l.chave], brl);
+          setValor(c.b.v, b[l.chave], brl);
+          setValor(c.d.v, b[l.chave] - a[l.chave], delta);
+          c.a.sm.textContent = l.aliq ? l.aliq(a) : "";
+          c.b.sm.textContent = l.aliq ? l.aliq(b) : "";
+          c.d.sm.textContent = deltaPct(a[l.chave], b[l.chave]);
+        });
+
+        setValor(document.getElementById("cmpTotDe"), a.total, brl);
+        setValor(document.getElementById("cmpTotPara"), b.total, brl);
+        setValor(document.getElementById("cmpTotDelta"), b.total - a.total, delta);
+
+        const notas = document.getElementById("cmpNotas");
+        notas.replaceChildren(...[a.nota, b.nota].map((html) => {
+          const p = document.createElement("p");
+          p.className = "nota";
+          p.innerHTML = html; // textos fixos definidos pela lógica original
+          return p;
+        }));
+      }
+
+      function aplicarModo(valor, semAnimacao) {
+        const de = botoes.findIndex((b) => b.value === modo);
+        const para = botoes.findIndex((b) => b.value === valor);
+        modo = valor;
+        marcar(valor);
+        document.body.classList.toggle("modo-comparar", valor === "comparar");
+        if (valor === "comparar") {
+          comparar();
+        } else {
+          selAno.value = valor;
+          selAno.dispatchEvent(new Event("change"));
+        }
+        try {
+          history.replaceState(null, "", valor === "comparar" ? "#comparar" : location.pathname + location.search);
+        } catch (e) { /* ignora */ }
+        if (!reduzMovimento && !semAnimacao && de !== -1) {
+          const alvo = valor === "comparar" ? cmpBox : nota;
+          alvo.classList.remove("deslizar-dir", "deslizar-esq");
+          void alvo.offsetWidth;
+          alvo.classList.add(para > de ? "deslizar-dir" : "deslizar-esq");
+        }
+      }
+
+      function escolher(botao) {
+        if (botao.value === modo) return;
+        aplicarModo(botao.value);
+      }
+
+      // Linhas de IRPJ e valor líquido no resultado de um ano só
+      function atualizarExtras() {
+        const ir = calcIrpj();
+        const porCnae = elIrpjRegime.value === "cnae";
+        document.body.classList.toggle("sem-irpj", !ir.ativo);
+        document.body.classList.toggle("irpj-cnae", porCnae);
+        document.body.classList.toggle("sem-adicional", !ir.ativo || porCnae || !elIrpjAdic.checked);
+        document.getElementById("lblIrpj").textContent =
+          porCnae && ir.cnae ? "IR (CNAE " + ir.cnae.cnae + ")" : "IRPJ";
+        document.getElementById("liqFormula").textContent =
+          !ir.ativo ? "Base IBS/CBS − IBS/CBS" : porCnae ? "Base IBS/CBS − IBS/CBS − IR" : "Base IBS/CBS − IBS/CBS − IRPJ";
+        if (modo === "comparar") return;
+        document.getElementById("badgeIrpjPres").textContent = pct(ir.pres);
+        document.getElementById("badgeIrpjAliq").textContent = pct(ir.aliq);
+        setValor(document.getElementById("resIrpjBase"), ir.base, brl);
+        setValor(document.getElementById("resIrpj"), ir.irpj, brl);
+        setValor(document.getElementById("resIrpjAdic"), ir.adic, brl);
+        const liquido = calcLiquido(lerBRL(txt("resBase")), lerBRL(txt("resTotalReforma")), ir);
+        setValor(document.getElementById("resLiquido"), liquido, brl);
+        setValor(document.getElementById("barraLiquido"), liquido, brl);
+      }
+
+      /* ---------- Consulta de CNPJ → alíquota de IR pelo CNAE (tabela do IRnotas) ---------- */
+      const soDigitos = (s) => String(s || "").replace(/\D/g, "");
+      const CNAE_INDEX = {};
+      // CNAE_DATA vem de cnae-data.js (declarado com const: global, mas fora de window)
+      (typeof CNAE_DATA !== "undefined" ? CNAE_DATA : []).forEach((r) => { CNAE_INDEX[soDigitos(r.cnae)] = r; });
+
+      const formatCnpj = (v) => soDigitos(v).slice(0, 14)
+        .replace(/^(\d{2})(\d)/, "$1.$2")
+        .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+        .replace(/\.(\d{3})(\d)/, ".$1/$2")
+        .replace(/(\d{4})(\d)/, "$1-$2");
+      const formatCnae = (c) => {
+        const d = soDigitos(c).padStart(7, "0");
+        return d.slice(0, 4) + "-" + d.slice(4, 5) + "/" + d.slice(5, 7);
+      };
+      function cnpjValido(c) {
+        c = soDigitos(c);
+        if (c.length !== 14 || /^(\d)\1{13}$/.test(c)) return false;
+        const dv = (base) => {
+          const pesos = base.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+          const soma = base.split("").reduce((s, n, i) => s + Number(n) * pesos[i], 0);
+          const resto = soma % 11;
+          return resto < 2 ? 0 : 11 - resto;
+        };
+        const d1 = dv(c.slice(0, 12));
+        const d2 = dv(c.slice(0, 12) + d1);
+        return c.slice(12) === "" + d1 + d2;
+      }
+
+      // APIs públicas com fallback (mesmo esquema do IRnotas)
+      const normalizarCnpjWs = (d) => {
+        const est = d.estabelecimento || {};
+        const ativ = est.atividade_principal || {};
+        return {
+          cnpj: est.cnpj,
+          razao_social: d.razao_social,
+          descricao_situacao_cadastral: est.situacao_cadastral,
+          opcao_pelo_simples: !!(d.simples && String(d.simples.simples).toLowerCase() === "sim"),
+          cnae_fiscal: ativ.id,
+          cnae_fiscal_descricao: ativ.descricao,
+          cnaes_secundarios: (est.atividades_secundarias || []).map((a) => ({ codigo: a.id, descricao: a.descricao })),
+        };
+      };
+      const FONTES_CNPJ = [
+        { nome: "BrasilAPI", url: (c) => "https://brasilapi.com.br/api/cnpj/v1/" + c, normalizar: (d) => d },
+        { nome: "Minha Receita", url: (c) => "https://minhareceita.org/" + c, normalizar: (d) => d },
+        { nome: "CNPJ.ws", url: (c) => "https://publica.cnpj.ws/cnpj/" + c, normalizar: normalizarCnpjWs },
+      ];
+      async function buscarCnpj(c) {
+        let naoEncontrado = false;
+        for (const fonte of FONTES_CNPJ) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 10000);
+          try {
+            const resp = await fetch(fonte.url(c), { signal: ctrl.signal });
+            if (resp.status === 404) { naoEncontrado = true; continue; }
+            if (!resp.ok) { console.warn(fonte.nome + ": HTTP " + resp.status); continue; }
+            return fonte.normalizar(await resp.json());
+          } catch (err) {
+            console.warn(fonte.nome + ": " + (err.name === "AbortError" ? "timeout" : err.message));
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        if (naoEncontrado) throw new Error("CNPJ não encontrado na Receita Federal.");
+        throw new Error("Os serviços de consulta de CNPJ estão indisponíveis no momento. Tente novamente em alguns minutos.");
+      }
+
+      const elCnpj = document.getElementById("cnpj");
+      const elBtnCnpj = document.getElementById("btnCnpj");
+      const elCnpjStatus = document.getElementById("cnpjStatus");
+      const elCnpjRes = document.getElementById("cnpjResultado");
+      const elCnaeSelect = document.getElementById("cnaeSelect");
+      const elCnaeBox = document.getElementById("cnpjCnaeBox");
+      const elCnpjAviso = document.getElementById("cnpjAviso");
+      const optCnae = elIrpjRegime.querySelector('option[value="cnae"]');
+      let empresa = null;
+
+      function statusCnpj(msg, erro) {
+        elCnpjStatus.hidden = !msg;
+        elCnpjStatus.textContent = msg || "";
+        elCnpjStatus.classList.toggle("erro", !!erro);
+      }
+      function aviso(msg) {
+        elCnpjAviso.hidden = !msg;
+        elCnpjAviso.textContent = msg || "";
+      }
+      function liberarOpcaoCnae(sim) {
+        optCnae.disabled = !sim;
+        optCnae.hidden = !sim;
+      }
+      function recalcularTudo() {
+        if (modo === "comparar") comparar();
+        atualizarExtras();
+      }
+
+      function atualizarCnae() {
+        const row = CNAE_INDEX[elCnaeSelect.value];
+        document.getElementById("cnaeAliq").textContent = row ? pct(Number(row.aliquota_ir)) : "—";
+        document.getElementById("cnaeNatureza").textContent = row ? "Natureza do rendimento: " + row.natureza : "";
+      }
+
+      function mostrarEmpresa(d) {
+        const simples = d.opcao_pelo_simples === true;
+        const situacao = d.descricao_situacao_cadastral || "—";
+        empresa = { cnpj: formatCnpj(d.cnpj || elCnpj.value), nome: d.razao_social || "—", simples };
+
+        document.getElementById("cnpjNome").textContent = empresa.nome;
+        const tagSit = document.getElementById("cnpjSituacao");
+        tagSit.textContent = situacao;
+        tagSit.className = "tag " + (String(situacao).toUpperCase().includes("ATIVA") ? "ok" : "alerta");
+        const tagReg = document.getElementById("cnpjRegimeTag");
+        tagReg.textContent = simples ? "Optante do Simples" : "Não optante do Simples";
+        tagReg.className = "tag";
+
+        // CNAE principal + secundários, sem repetir
+        const lista = [];
+        const vistos = new Set();
+        const add = (codigo, descricao) => {
+          const cod = soDigitos(codigo);
+          if (cod && !vistos.has(cod)) { vistos.add(cod); lista.push({ cod, descricao: descricao || "" }); }
+        };
+        if (d.cnae_fiscal) add(d.cnae_fiscal, d.cnae_fiscal_descricao);
+        (d.cnaes_secundarios || []).forEach((c) => add(c.codigo, c.descricao));
+        const principal = d.cnae_fiscal ? soDigitos(d.cnae_fiscal) : null;
+
+        elCnaeSelect.replaceChildren(...lista.map((c, i) => {
+          const row = CNAE_INDEX[c.cod];
+          const o = document.createElement("option");
+          o.value = c.cod;
+          o.disabled = !row;
+          o.textContent = formatCnae(c.cod) + " — " + (row ? row.descricao : c.descricao) +
+            (row ? " (" + pct(Number(row.aliquota_ir)) + ")" : " (não consta na tabela de IR)") +
+            (c.cod === principal ? " · principal" : "");
+          return o;
+        }));
+
+        const temNaTabela = lista.some((c) => CNAE_INDEX[c.cod]);
+        if (simples) {
+          elCnaeBox.hidden = true;
+          liberarOpcaoCnae(false);
+          elIrpjRegime.value = "simples";
+          aviso("Optante do Simples Nacional: o IR segue o regime unificado do Simples (DAS). Não se aplica a tabela de IR por CNAE.");
+        } else if (!temNaTabela) {
+          elCnaeBox.hidden = lista.length === 0;
+          liberarOpcaoCnae(false);
+          if (elIrpjRegime.value === "cnae" || elIrpjRegime.value === "simples") elIrpjRegime.value = "presumido";
+          aviso(lista.length === 0
+            ? "A consulta não retornou CNAE para este CNPJ. Use o cálculo manual abaixo."
+            : "Nenhum CNAE deste CNPJ consta na tabela de IR. Use o cálculo manual abaixo.");
+        } else {
+          elCnaeBox.hidden = false;
+          liberarOpcaoCnae(true);
+          elIrpjRegime.value = "cnae";
+          // Vem marcado o CNAE principal; se ele não estiver na tabela, o primeiro que estiver
+          elCnaeSelect.value = principal && CNAE_INDEX[principal] ? principal : lista.find((c) => CNAE_INDEX[c.cod]).cod;
+          aviso("");
+        }
+        atualizarCnae();
+        elCnpjRes.hidden = false;
+        recalcularTudo();
+      }
+
+      async function consultarCnpj() {
+        const c = soDigitos(elCnpj.value);
+        if (!cnpjValido(c)) { statusCnpj("CNPJ inválido. Confira os números digitados.", true); elCnpj.setAttribute("aria-invalid", "true"); elCnpj.focus(); return; }
+        statusCnpj("Consultando a Receita Federal…");
+        elBtnCnpj.disabled = true;
+        try {
+          const dados = await buscarCnpj(c);
+          statusCnpj("");
+          mostrarEmpresa(dados);
+        } catch (err) {
+          statusCnpj(err.message || "Erro ao consultar o CNPJ.", true);
+        } finally {
+          elBtnCnpj.disabled = false;
+        }
+      }
+
+      function limparCnpj() {
+        empresa = null;
+        elCnpj.value = "";
+        elCnpjRes.hidden = true;
+        elCnaeSelect.replaceChildren();
+        statusCnpj("");
+        aviso("");
+        liberarOpcaoCnae(false);
+        if (elIrpjRegime.value === "cnae") elIrpjRegime.value = "presumido";
+        recalcularTudo();
+        elCnpj.focus();
+      }
+
+      elCnpj.addEventListener("input", () => { elCnpj.value = formatCnpj(elCnpj.value); elCnpj.removeAttribute("aria-invalid"); });
+      elCnpj.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); consultarCnpj(); } });
+      elBtnCnpj.addEventListener("click", consultarCnpj);
+      document.getElementById("btnLimparCnpj").addEventListener("click", limparCnpj);
+      elCnaeSelect.addEventListener("change", () => { atualizarCnae(); recalcularTudo(); });
+
+      // Textos para o PDF
+      window.descreverEmpresa = () => (empresa ? empresa.nome + " (" + empresa.cnpj + ")" : "");
+      window.descreverCnae = () => {
+        const row = CNAE_INDEX[elCnaeSelect.value];
+        return (empresa ? empresa.nome + " (" + empresa.cnpj + ") · " : "") +
+          (row ? "CNAE " + row.cnae + " · IR " + pct(Number(row.aliquota_ir)) + " sobre o valor do serviço" : "CNAE sem alíquota na tabela");
+      };
+
+      // Recalcula quando qualquer dado muda. Estes ouvintes são registrados depois dos
+      // originais, então rodam logo após calcular()/aplicarCenario() e leem o valor já atualizado.
+      ["valorServico", "aliqIss", "aliqPis", "aliqCofins", "aliqCbs", "aliqIbsUf", "aliqIbsMun"].forEach((id) =>
+        document.getElementById(id).addEventListener("input", () => {
+          if (modo === "comparar") comparar();
+          atualizarExtras();
+        })
+      );
+      ["irpjPresuncao", "irpjAliq"].forEach((id) =>
+        document.getElementById(id).addEventListener("input", () => {
+          if (modo === "comparar") comparar();
+          atualizarExtras();
+        })
+      );
+      [elIrpjRegime, elIrpjAdic].forEach((el) =>
+        el.addEventListener("change", () => {
+          if (modo === "comparar") comparar();
+          atualizarExtras();
+        })
+      );
+      selAno.addEventListener("change", atualizarExtras);
+      document.getElementById("regime").addEventListener("change", () => {
+        // "Lucro Real (simulação 2026)" no regime CBS/IBS → IRPJ também no Lucro Real
+        if (document.getElementById("regime").value === "real2026" && elIrpjRegime.value !== "cnae") {
+          elIrpjRegime.value = "real";
+        }
+        if (modo === "comparar") comparar();
+        atualizarExtras();
+      });
+
+      // PDF no modo comparativo: parâmetros dos dois anos e valores finais
+      window.addEventListener("beforeprint", () => {
+        animados.forEach((el) => { cancelAnimationFrame(el._raf); el.textContent = el._final; });
+        if (modo !== "comparar" || !ultimo) return;
+        const { a, b } = ultimo;
+        const s = document.getElementById("regime");
+        const aliqs = (x) =>
+          "PIS " + pct(x.aliq.pis) + " · COFINS " + pct(x.aliq.cofins) + " · CBS " + pct(x.aliq.cbs) +
+          " · IBS UF " + pct(x.aliq.ibsUf) + " · IBS Mun. " + pct(x.aliq.ibsMun);
+        const rows = [
+          ["Ano de competência", "Comparativo 2026 × 2027"],
+          ["Regime / redução CBS-IBS", s.options[s.selectedIndex].text],
+          ["Valor do serviço", brl(num("valorServico"))],
+          ["Alíquota ISSQN", pct(num("aliqIss"))],
+          ["Alíquotas 2026", aliqs(a)],
+          ["Alíquotas 2027", aliqs(b)],
+          ["Tributação IRPJ", window.descreverIrpj()],
+        ];
+        document.getElementById("printParametros").replaceChildren(...rows.map(([k, v]) => {
+          const tr = document.createElement("tr");
+          const c1 = document.createElement("td");
+          const c2 = document.createElement("td");
+          c1.textContent = k;
+          c2.textContent = v;
+          tr.append(c1, c2);
+          return tr;
+        }));
+        document.title = "Calculo-NFSe-comparativo-" + new Date().toISOString().slice(0, 10);
+      });
+
+      botoes.forEach((b) => b.addEventListener("change", () => escolher(b)));
+      marcar(modo);
+      atualizarExtras();
+      if (location.hash === "#comparar") aplicarModo("comparar", true);
+
+      /* ---------- Anúncio do resultado (leitor de tela) ---------- */
+      const anuncio = document.getElementById("anuncio");
+      let esperaAnuncio;
+      const anunciar = () => {
+        clearTimeout(esperaAnuncio);
+        esperaAnuncio = setTimeout(() => {
+          anuncio.textContent = modo === "comparar" && ultimo
+            ? "Total IBS mais CBS: " + brl(ultimo.a.total) + " em 2026 e " + brl(ultimo.b.total) + " em 2027."
+            : "Valor líquido: " + document.getElementById("resLiquido").textContent;
+        }, 1200);
+      };
+      ["input", "change"].forEach((t) => document.getElementById("calc").addEventListener(t, anunciar));
+
+      /* ---------- Animated Number: valores do resultado ---------- */
+      if (reduzMovimento || !("MutationObserver" in window)) return;
+
+      const ids = ["resIss", "resPisCofins", "resBase", "resCbs", "resIbsUf", "resIbsMun", "resTotalReforma"];
+      const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const ler = (txt) => {
+        const n = parseFloat(txt.replace(/[^\d,-]/g, "").replace(",", "."));
+        return isNaN(n) ? 0 : n;
+      };
+      const suavizar = (t) => 1 - Math.pow(1 - t, 4);
+      const DURACAO = 650;
+      const estados = new Map();
+
+      // Escrita via nó de texto (characterData) para não disparar o observador.
+      // Guarda o texto do quadro e o valor final para quem precisa ler o resultado
+      // (ex.: valor líquido) não pegar um número no meio da animação.
+      function escrever(el, texto) {
+        el.firstChild.data = texto;
+        el._noAnimado = el.firstChild; // a lógica original troca o nó a cada cálculo; a animação só altera este
+      }
+
+      function animar(el, de, textoFinal) {
+        const st = estados.get(el);
+        const para = ler(textoFinal);
+        st.final = textoFinal;
+        el._final = textoFinal;
+        cancelAnimationFrame(st.raf);
+        if (Math.abs(para - de) < 0.005) {
+          st.atual = para;
+          escrever(el, textoFinal);
+          return;
+        }
+        const inicio = performance.now();
+        const passo = (agora) => {
+          const t = Math.min(1, (agora - inicio) / DURACAO);
+          st.atual = de + (para - de) * suavizar(t);
+          escrever(el, t < 1 ? fmt(st.atual) : textoFinal);
+          if (t < 1) st.raf = requestAnimationFrame(passo);
+        };
+        escrever(el, fmt(de));
+        st.raf = requestAnimationFrame(passo);
+      }
+
+      const observador = new MutationObserver((registros) => {
+        const vistos = new Set();
+        registros.forEach((r) => vistos.add(r.target));
+        vistos.forEach((el) => {
+          const st = estados.get(el);
+          if (st && el.firstChild) animar(el, st.atual, el.textContent);
+        });
+      });
+
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el.firstChild) el.textContent = el.textContent;
+        estados.set(el, { atual: 0, final: el.textContent, raf: 0 });
+        observador.observe(el, { childList: true });
+        animar(el, 0, el.textContent); // contagem inicial a partir de zero
+      });
+
+      // Antes de imprimir/gerar PDF, mostra os valores finais exatos.
+      window.addEventListener("beforeprint", () => {
+        estados.forEach((st, el) => {
+          cancelAnimationFrame(st.raf);
+          st.atual = ler(st.final);
+          if (el.firstChild) escrever(el, st.final);
+        });
+      });
+    })();
+  </script>
+
+  <script>
+    // Validação acessível (aria-invalid em sincronia com :user-invalid). Não altera o cálculo.
+    (function () {
+      const form = document.getElementById("calc");
+      const campos = Array.from(form.querySelectorAll("input[data-error]"));
+      const sincronizar = (el) => {
+        const invalido = el.matches(":user-invalid");
+        el.setAttribute("aria-invalid", String(invalido));
+        if (invalido) el.setAttribute("aria-describedby", el.dataset.error);
+        else el.removeAttribute("aria-describedby");
+      };
+      campos.forEach((el) => {
+        el.setAttribute("aria-invalid", "false");
+        el.addEventListener("blur", () => sincronizar(el));
+        el.addEventListener("input", () => { if (el.getAttribute("aria-invalid") === "true") sincronizar(el); });
+      });
+      // Troca de ano/regime reescreve alíquotas por script: ressincroniza tudo.
+      form.addEventListener("change", () => campos.forEach(sincronizar));
+      form.addEventListener("submit", (e) => e.preventDefault());
+    })();
+  </script>
+</body>
+</html>
