@@ -4,36 +4,55 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="text-scale" content="scale">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // Aplica o tema salvo antes da primeira pintura
+    try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("calc-nfse:color-scheme") ?? "light dark"; } catch {}
+  </script>
   <meta name="theme-color" content="#1e4e8c">
   <title>Calculadora NFS-e: ISSQN, CBS e IBS</title>
   <meta name="description" content="Calculadora de ISSQN, CBS e IBS na NFS-e: compare 2026 (com PIS/COFINS) e 2027 em diante.">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+  <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lucassouto2708-ship-it.github.io/calculadora-nfse-gov/">
+  <meta property="og:title" content="Calculadora NFS-e: ISSQN, CBS e IBS">
+  <meta property="og:description" content="Compare o cálculo da NFS-e em 2026 e a partir de 2027.">
+  <meta property="og:image" content="https://lucassouto2708-ship-it.github.io/calculadora-nfse-gov/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <style>
     /* ---------- Tokens ---------- */
     :root {
-      --azul: #1e4e8c;
-      --azul-escuro: #163c6e;
-      --azul-claro: #eaf2ff;
-      --fundo: #f5f6f8;
+      color-scheme: light dark;
+      --azul: light-dark(#1e4e8c, #2a5f9e);          /* preenchimento, com texto branco */
+      --azul-forte: light-dark(#163c6e, #3a72b5);    /* hover e marcação */
+      --azul-texto: light-dark(#1e4e8c, #93bdf2);    /* azul usado como texto */
+      --barra: light-dark(#1e4e8c, #1b3a63);
+      --azul-claro: light-dark(#eaf2ff, #1e2f49);
+      --fundo: light-dark(#f5f6f8, #14171c);
+      --superficie: light-dark(#fff, #1d2128);
+      --superficie-2: light-dark(#fafbfc, #232831);
       --branco: #fff;
-      --superficie-2: #fafbfc;
-      --texto: #1f2937;
-      --suave: #5b6472;
-      --borda: #e2e5e9;
-      --borda-campo: #878f9e;
-      --ok: #136c4b;
-      --ok-fundo: #e6f4ee;
-      --erro: #c0392b;
-      --erro-fundo: #fbeceb;
-      --foco: #d98a00;
+      --texto: light-dark(#1f2937, #e5e8ee);
+      --suave: light-dark(#5b6472, #a4adbb);
+      --borda: light-dark(#e2e5e9, #313845);
+      --borda-campo: light-dark(#878f9e, #6c7687);
+      --ok: light-dark(#136c4b, #72d4aa);
+      --ok-fundo: light-dark(#e6f4ee, #163329);
+      --erro: light-dark(#c0392b, #ff8f80);
+      --erro-fundo: light-dark(#fbeceb, #3a201f);
+      --foco: light-dark(#d98a00, #ffbf47);
       --raio: .375rem;
       --raio-painel: .5rem;
       --controle: 2.375rem;
       --pad: 1rem;
     }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
     @media (pointer: coarse) { :root { --controle: 2.75rem; } }
 
     /* ---------- Base ---------- */
@@ -70,8 +89,8 @@
       inset-inline-start: .5rem;
       inset-block-start: -10rem;
       z-index: 10;
-      background: var(--branco);
-      color: var(--azul-escuro);
+      background: var(--superficie);
+      color: var(--azul-texto);
       padding: .5rem .75rem;
       font-weight: 600;
     }
@@ -79,7 +98,7 @@
     .largura { inline-size: 100%; max-inline-size: 74rem; margin-inline: auto; padding-inline: 1rem; }
 
     /* ---------- Barra do aplicativo ---------- */
-    .barra-app { background: var(--azul); color: var(--branco); }
+    .barra-app { background: var(--barra); color: var(--branco); }
     .barra-app .largura { display: flex; align-items: center; gap: .625rem; min-block-size: 3.25rem; padding-block: .375rem; }
     .selo { display: grid; place-items: center; font-size: 1.25rem; flex: none; }
     .app-nome { margin: 0; font-weight: 600; font-size: .9375rem; line-height: 1.2; }
@@ -99,7 +118,7 @@
     .cred-top:hover b { text-decoration: underline; }
     .brilho {
       font-weight: 600;
-      background: linear-gradient(110deg, var(--azul) 35%, #8fb8ef 50%, var(--azul) 65%);
+      background: linear-gradient(110deg, var(--azul-texto) 35%, light-dark(#8fb8ef, #fff) 50%, var(--azul-texto) 65%);
       background-size: 250% 100%;
       -webkit-background-clip: text;
       background-clip: text;
@@ -108,6 +127,41 @@
     }
     .brilho.branco { background-image: linear-gradient(110deg, #fff 35%, #9cc3f5 50%, #fff 65%); }
     @keyframes brilho { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+    /* ---------- Botão de modo escuro ---------- */
+    .tema {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: var(--controle);
+      block-size: var(--controle);
+      padding: 0;
+      font-size: 1rem;
+      color: var(--branco);
+      background: transparent;
+      border: 1px solid rgb(255 255 255 / .45);
+      border-radius: var(--raio);
+      cursor: pointer;
+    }
+    .tema:hover { background: rgb(255 255 255 / .14); }
+    .tema svg { display: block; }
+    .para-escuro { display: contents; }
+    .para-claro { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      .para-escuro { display: none; }
+      .para-claro { display: contents; }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:has(> head > meta[name="color-scheme"][content="light dark"]) {
+        .para-escuro { display: none; }
+        .para-claro { display: contents; }
+      }
+    }
+    @media (max-width: 24em) {
+      .barra-app .largura { gap: .5rem; padding-inline: .75rem; }
+      .app-sub { display: none; }
+      .cred-top { padding-inline-start: .5rem; }
+    }
 
     /* ---------- Layout ---------- */
     main { display: block; flex: 1; padding-block: 1rem 1.5rem; }
@@ -130,7 +184,7 @@
     .segmentos div {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      background: var(--branco);
+      background: var(--superficie);
       border: 1px solid var(--borda-campo);
       border-radius: var(--raio);
     }
@@ -154,13 +208,13 @@
     .segmentos label:hover span { background: var(--azul-claro); }
     .segmentos label:first-child span { border-radius: 5px 0 0 5px; }
     .segmentos label:last-child span { border-radius: 0 5px 5px 0; }
-    .segmentos input:checked + span { background: var(--azul); color: var(--branco); box-shadow: inset 0 -3px 0 var(--azul-escuro); }
+    .segmentos input:checked + span { background: var(--azul); color: var(--branco); box-shadow: inset 0 -3px 0 var(--azul-forte); }
     .segmentos input:checked + span small { color: #dbe7f8; }
     .segmentos input:focus-visible + span { outline: 2px solid var(--foco); outline-offset: 2px; }
     @media (forced-colors: active) { .segmentos input:checked + span { border: 3px solid Highlight; } }
 
     /* ---------- Painéis ---------- */
-    .painel { background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio-painel); }
+    .painel { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-painel); }
     .painel > h2 {
       display: flex;
       align-items: center;
@@ -171,10 +225,10 @@
       font-weight: 600;
       border-block-end: 1px solid var(--borda);
     }
-    .painel > h2 svg { color: var(--azul); }
+    .painel > h2 svg { color: var(--azul-texto); }
     .cartao { padding: .875rem var(--pad) var(--pad); }
     .cartao ~ .cartao { border-block-start: 1px solid var(--borda); }
-    .cartao h2 { margin: 0 0 .75rem; font-size: .875rem; font-weight: 600; color: var(--azul); }
+    .cartao h2 { margin: 0 0 .75rem; font-size: .875rem; font-weight: 600; color: var(--azul-texto); }
 
     /* ---------- Campos ---------- */
     .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: .75rem; }
@@ -190,13 +244,13 @@
       min-block-size: var(--controle);
       padding: .25rem .625rem;
       color: var(--texto);
-      background: var(--branco);
+      background: var(--superficie);
       border: 1px solid var(--borda-campo);
       border-radius: var(--raio);
       font-variant-numeric: tabular-nums;
     }
     select { font-size: .875rem; }
-    input:not(:disabled):hover, select:hover { border-color: var(--azul); }
+    input:not(:disabled):hover, select:hover { border-color: var(--azul-texto); }
     input:disabled { background: var(--fundo); color: var(--suave); border-color: var(--borda); cursor: not-allowed; }
     input:user-invalid, input[aria-invalid="true"] { border-color: var(--erro) !important; box-shadow: inset 0 0 0 1px var(--erro); }
     .erro-campo { display: none; align-self: start; font-size: .75rem; font-weight: 600; color: var(--erro); }
@@ -212,6 +266,9 @@
     body.sem-adicional .irpj-adic { display: none; }
     body.irpj-cnae .irpj-campo,
     body.irpj-cnae .irpj-base { display: none; }
+    /* sem os campos de presunção, o seletor de tributação usa a linha toda */
+    body.irpj-cnae .cnpj-box + .campos,
+    body.sem-irpj .cnpj-box + .campos { grid-template-columns: minmax(0, 1fr); }
 
     /* ---------- Botões ---------- */
     .botao {
@@ -229,17 +286,17 @@
       border-radius: var(--raio);
       cursor: pointer;
     }
-    .botao:hover { background: var(--azul-escuro); border-color: var(--azul-escuro); }
+    .botao:hover { background: var(--azul-forte); border-color: var(--azul-forte); }
     .botao:disabled { opacity: .6; cursor: progress; }
-    .botao.secundario { color: var(--azul); background: var(--branco); }
-    .botao.secundario:hover { background: var(--azul-claro); }
+    .botao.secundario { color: var(--azul-texto); background: var(--superficie); border-color: var(--azul-texto); }
+    .botao.secundario:hover { background: var(--azul-claro); border-color: var(--azul-texto); }
     .btn-link {
       margin-block-start: .5rem;
       min-block-size: 1.75rem;
       padding: 0;
       font: inherit;
       font-size: .8125rem;
-      color: var(--azul);
+      color: var(--azul-texto);
       background: none;
       border: 0;
       text-decoration: underline;
@@ -256,12 +313,12 @@
     .cnpj-resultado { margin-block-start: .75rem; padding: .75rem; background: var(--superficie-2); border: 1px solid var(--borda); border-radius: var(--raio); }
     .cnpj-empresa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem .75rem; }
     .cnpj-tags { display: flex; flex-wrap: wrap; gap: .375rem; }
-    .tag { font-size: .6875rem; font-weight: 600; padding: .0625rem .375rem; border-radius: .25rem; background: var(--branco); color: var(--azul); border: 1px solid currentColor; }
+    .tag { font-size: .6875rem; font-weight: 600; padding: .0625rem .375rem; border-radius: .25rem; background: var(--superficie); color: var(--azul-texto); border: 1px solid currentColor; }
     .tag.ok { background: var(--ok-fundo); color: var(--ok); }
-    .tag.alerta { background: var(--erro-fundo); color: #a5301f; }
+    .tag.alerta { background: var(--erro-fundo); color: light-dark(#a5301f, #ff9d90); }
     .cnpj-cnae { display: flex; flex-direction: column; gap: .25rem; margin-block-start: .625rem; }
     .cnae-aliq { display: flex; align-items: center; gap: .75rem; margin-block-start: .375rem; }
-    .cnae-aliq-pct { font-size: 1.375rem; font-weight: 700; line-height: 1; color: var(--azul); font-variant-numeric: tabular-nums; }
+    .cnae-aliq-pct { font-size: 1.375rem; font-weight: 700; line-height: 1; color: var(--azul-texto); font-variant-numeric: tabular-nums; }
     .cnae-aliq-info { font-size: .75rem; line-height: 1.35; color: var(--suave); }
 
     /* ---------- Resultado ---------- */
@@ -282,7 +339,7 @@
     .linha dd { margin: 0 0 0 auto; font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .linha.destaque, .linha.destaque:hover { background: var(--azul-claro); }
     .linha.destaque dt { color: var(--texto); font-weight: 600; }
-    .linha.destaque dd { font-size: 1rem; font-weight: 700; color: var(--azul-escuro); }
+    .linha.destaque dd { font-size: 1rem; font-weight: 700; color: var(--azul-texto); }
     .linha.total, .linha.total:hover { background: var(--azul); border: 0; border-radius: 0 0 7px 7px; padding-block: .75rem; }
     .linha.total dt { color: var(--branco); font-size: .875rem; font-weight: 600; }
     .linha.total dd { color: var(--branco); font-size: 1.375rem; font-weight: 700; }
@@ -293,7 +350,7 @@
       padding: 0 .3125rem;
       border: 1px solid var(--borda);
       border-radius: .25rem;
-      background: var(--branco);
+      background: var(--superficie);
       color: var(--suave);
       font-size: .6875rem;
       font-weight: 600;
@@ -328,7 +385,7 @@
     }
     .cmp-rotulo { display: block; font-size: .75rem; font-weight: 600; color: var(--suave); }
     .cmp-de-para { font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .cmp-delta-grande { font-size: 1.375rem; font-weight: 700; color: var(--azul-escuro); font-variant-numeric: tabular-nums; }
+    .cmp-delta-grande { font-size: 1.375rem; font-weight: 700; color: var(--azul-texto); font-variant-numeric: tabular-nums; }
     .cmp-tabela { inline-size: 100%; border-collapse: collapse; font-size: .8125rem; }
     .cmp-tabela th, .cmp-tabela td { padding: .375rem .625rem; border-block-end: 1px solid var(--borda); text-align: end; vertical-align: baseline; }
     .cmp-tabela .cmp-item { text-align: start; padding-inline-start: var(--pad); font-weight: 500; color: var(--suave); }
@@ -391,12 +448,12 @@
     @media (max-width: 61.99em) { html { scroll-padding-block-end: 4.5rem; } }
 
     /* ---------- Rodapé ---------- */
-    footer { background: var(--branco); border-block-start: 1px solid var(--borda); font-size: .75rem; color: var(--suave); }
+    footer { background: var(--superficie); border-block-start: 1px solid var(--borda); font-size: .75rem; color: var(--suave); }
     footer .largura { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem 1.5rem; padding-block: .75rem; }
     footer p { margin: 0; }
-    .credito { font-size: .8125rem; color: var(--azul); white-space: nowrap; }
-    .credito a { color: var(--azul); text-decoration: none; border-block-end: 1px solid rgb(30 78 140 / .4); }
-    .credito a:hover { border-block-end-color: var(--azul); }
+    .credito { font-size: .8125rem; color: var(--azul-texto); white-space: nowrap; }
+    .credito a { color: var(--azul-texto); text-decoration: none; border-block-end: 1px solid var(--borda-campo); }
+    .credito a:hover { border-block-end-color: var(--azul-texto); }
 
     .deslizar-dir { animation: deslizarDir .2s ease-out; }
     .deslizar-esq { animation: deslizarEsq .2s ease-out; }
@@ -405,7 +462,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .deslizar-dir, .deslizar-esq { animation: none; }
-      .brilho, .brilho.branco { animation: none; background: none; color: var(--azul); }
+      .brilho, .brilho.branco { animation: none; background: none; color: var(--azul-texto); }
       .brilho.branco { color: var(--branco); }
     }
 
@@ -413,6 +470,8 @@
     .so-print { display: none; }
     @media print {
       @page { size: A4; margin: 10mm 12mm; }
+      :root { color-scheme: light !important; }
+      .tema { display: none; }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       body { display: block; min-block-size: 0; background: var(--branco); font-size: 9pt; zoom: .92; }
       .largura { max-inline-size: none; padding-inline: .75rem; }
@@ -424,9 +483,9 @@
       .cabecalho-pagina p, .segmentos, .entrada, .acoes, footer, .pular { display: none !important; }
       .saida { position: static !important; gap: .5rem; }
       .so-print { display: block; }
-      .brilho, .brilho.branco { animation: none; background: none; color: var(--azul); }
+      .brilho, .brilho.branco { animation: none; background: none; color: var(--azul-texto); }
       .brilho.branco { color: var(--branco); }
-      .resumo h2 { margin: 0 0 .25rem; font-size: .95rem; color: var(--azul); border-block-end: 2px solid var(--azul); }
+      .resumo h2 { margin: 0 0 .25rem; font-size: .95rem; color: var(--azul-texto); border-block-end: 2px solid var(--azul); }
       .resumo table { inline-size: 100%; border-collapse: collapse; font-size: .8rem; }
       .resumo td { padding: .125rem 0; border-block-end: 1px solid var(--borda); }
       .resumo td:last-child { text-align: end; font-weight: 600; padding-inline-start: .75rem; }
@@ -454,13 +513,14 @@
         color: var(--suave);
       }
       .print-rodape p { margin: 0; }
-      .print-rodape strong { color: var(--azul); white-space: nowrap; }
+      .print-rodape strong { color: var(--azul-texto); white-space: nowrap; }
     }
   </style>
 </head>
 <body>
   <svg hidden xmlns="http://www.w3.org/2000/svg">
-    <symbol id="i-predio" viewBox="0 0 24 24"><path d="M12 2 2 7v2h20V7zM4 11h3v7H4zm6.500 0h3v7h-3zM17 11h3v7h-3zM2 20h20v2H2z"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M12.5 2.5a9.5 9.5 0 1 0 9 12.8 8 8 0 0 1-9-12.8z"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM3.5 4.9l1.4-1.4 2.8 2.8-1.4 1.4zm12.8 12.8 1.4-1.4 2.8 2.8-1.4 1.4zM3.5 19.1l2.8-2.8 1.4 1.4-2.8 2.8zM16.3 6.3l2.8-2.8 1.4 1.4-2.8 2.8z"/></symbol>
     <symbol id="i-calculo" viewBox="0 0 24 24"><path d="M4 2h16v20H4zm3 3v4h10V5zm0 7v2.500h2.500V12zm3.750 0v2.500h2.500V12zm3.750 0v2.500H17V12zM7 16.500V19h2.500v-2.500zm3.750 0V19h2.500v-2.500zm3.750 0V19H17v-2.500z"/></symbol>
     <symbol id="i-busca" viewBox="0 0 24 24"><path d="M10 2a8 8 0 0 1 6.300 12.900l5.400 5.400-1.400 1.400-5.400-5.400A8 8 0 1 1 10 2zm0 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11z"/></symbol>
     <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M10.500 3h3v8.500H18l-6 6-6-6h4.500zM4 19h16v2.500H4z"/></symbol>
@@ -471,12 +531,16 @@
   <header>
     <div class="barra-app">
       <div class="largura">
-        <span class="selo"><svg class="icone" aria-hidden="true"><use href="#i-predio"/></svg></span>
+        <span class="selo"><svg class="icone" aria-hidden="true"><use href="#i-calculo"/></svg></span>
         <div>
           <p class="app-nome">Calculadora NFS-e</p>
           <p class="app-sub">ISSQN · CBS · IBS</p>
         </div>
         <a class="cred-top" href="https://lucas-souto-sites.vercel.app/" target="_blank" rel="noopener" title="Desenvolvido por Lucas Souto">por <b class="brilho branco">Lucas Souto</b></a>
+        <button type="button" class="tema" id="btnTema" hidden>
+          <span class="para-escuro"><svg class="icone" aria-hidden="true"><use href="#i-lua"/></svg><span class="visually-hidden">Ativar modo escuro</span></span>
+          <span class="para-claro"><svg class="icone" aria-hidden="true"><use href="#i-sol"/></svg><span class="visually-hidden">Ativar modo claro</span></span>
+        </button>
       </div>
     </div>
   </header>
@@ -1503,6 +1567,37 @@
       // O campo editado fica por conta do blur ("change" dispara antes e calaria o anúncio).
       form.addEventListener("change", (e) => campos.forEach((el) => { if (el !== e.target) sincronizar(el); }));
       form.addEventListener("submit", (e) => e.preventDefault());
+    })();
+  </script>
+
+  <script>
+    // Modo claro/escuro. Segue o sistema até o usuário escolher o contrário.
+    (function () {
+      const CHAVE = "calc-nfse:color-scheme";
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const botao = document.getElementById("btnTema");
+      const sistema = window.matchMedia("(prefers-color-scheme: dark)");
+      const escuro = () => (meta.content === "light dark" ? sistema.matches : meta.content === "dark");
+      const corDaBarra = () => { document.querySelector('meta[name="theme-color"]').content = escuro() ? "#1b3a63" : "#1e4e8c"; };
+
+      botao.addEventListener("click", () => {
+        const alvo = escuro() ? "light" : "dark";
+        const igualAoSistema = (alvo === "dark") === sistema.matches;
+        try {
+          if (igualAoSistema) localStorage.removeItem(CHAVE);
+          else localStorage.setItem(CHAVE, alvo);
+        } catch {}
+        meta.content = igualAoSistema ? "light dark" : alvo;
+        corDaBarra();
+      });
+      window.addEventListener("storage", (e) => {
+        if (e.key !== CHAVE) return;
+        meta.content = e.newValue ?? "light dark";
+        corDaBarra();
+      });
+      sistema.addEventListener("change", corDaBarra);
+      botao.hidden = false;
+      corDaBarra();
     })();
   </script>
 </body>
